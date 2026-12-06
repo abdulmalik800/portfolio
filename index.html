@@ -866,6 +866,27 @@
                 image: "projects/final-exam.jpg",
                 link: "https://abdulmalik800.github.io/final-exam/",
                 linkText: "دخول الموقع"
+            },
+            {
+                title: "موقع بُعد لخدمات الهندسة",
+                description: "موقع ومتجر مكتب بُعد للخدمات الهندسية، مع لوحة تحكم وسلة ودفع وإدارة الأعمال.",
+                image: "projects/boead.jpg",
+                link: "https://boead.pythonanywhere.com",
+                linkText: "دخول الموقع"
+            },
+            {
+                title: "نظام بنك الدم والتبرع الطارئ",
+                description: "نظام يربط المتبرعين بمصارف الدم والمستشفيات، مع إدارة المخزون وطلبات الدم الطارئة وصرف الأكياس المتوافقة.",
+                image: "projects/bloodbank.jpg",
+                link: "",
+                linkText: ""
+            },
+            {
+                title: "نظام كاشير ومحاسبة",
+                description: "نظام نقطة بيع ومحاسبة متكامل مع إدارة المخزون والتقارير المالية.",
+                image: "projects/pos.jpg",
+                link: "",
+                linkText: ""
             }
         ];
 
@@ -913,7 +934,7 @@
                 <div class="project-body">
                     <h4 class="project-title">${project.title}</h4>
                     <p class="project-desc">${project.description}</p>
-                    <a
+                    ${project.link ? `<a
                         href="${project.link}"
                         class="project-btn"
                         target="_blank"
@@ -921,7 +942,7 @@
                     >
                         ${project.linkText}
                         <i class="fas fa-external-link-alt" aria-hidden="true"></i>
-                    </a>
+                    </a>` : ""}
                 </div>
             `;
             projectsContainer.appendChild(card);
