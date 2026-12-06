@@ -351,6 +351,38 @@
         }
 
         .certificate-img-container,
+        .project-img-wrapper.live {
+            position: relative;
+            aspect-ratio: 16 / 10;
+            direction: ltr;
+        }
+
+        .project-img-wrapper.live .project-img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .project-img-wrapper.live iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1280px;
+            height: 800px;
+            border: 0;
+            transform-origin: 0 0;
+            pointer-events: none;
+            background: #fff;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .project-img-wrapper.live iframe.ready {
+            opacity: 1;
+        }
+
         .project-img-wrapper {
             width: 100%;
             overflow: hidden;
@@ -872,6 +904,7 @@
                 description: "موقع ومتجر مكتب بُعد للخدمات الهندسية، مع لوحة تحكم وسلة ودفع وإدارة الأعمال.",
                 image: "projects/boead.jpg",
                 link: "https://boead.pythonanywhere.com",
+                preview: false,
                 linkText: "دخول الموقع"
             },
             {
@@ -922,7 +955,7 @@
             const card = document.createElement("article");
             card.className = "project-card";
             card.innerHTML = `
-                <div class="project-img-wrapper">
+                <div class="project-img-wrapper${project.link && project.preview !== false ? " live" : ""}">
                     <img
                         src="${project.image}"
                         alt="${project.title}"
@@ -930,6 +963,7 @@
                         loading="lazy"
                         onerror="this.src='https://via.placeholder.com/600x340/171026/7c4dff?text=Project+Image'"
                     >
+                    ${project.link && project.preview !== false ? `<iframe data-src="${project.link}" title="${project.title}" tabindex="-1" aria-hidden="true" scrolling="no" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>` : ""}
                 </div>
                 <div class="project-body">
                     <h4 class="project-title">${project.title}</h4>
@@ -947,6 +981,36 @@
             `;
             projectsContainer.appendChild(card);
         });
+
+        // Live previews: load each site's own page inside its card only while the card is near the screen.
+        (function setupLivePreviews() {
+            const wraps = document.querySelectorAll(".project-img-wrapper.live");
+            if (!wraps.length) return;
+            const fit = (wrap) => {
+                const f = wrap.querySelector("iframe");
+                if (f) f.style.transform = "scale(" + (wrap.clientWidth / 1280) + ")";
+            };
+            const ro = "ResizeObserver" in window ? new ResizeObserver((entries) => entries.forEach((e) => fit(e.target))) : null;
+            wraps.forEach((w) => { fit(w); ro && ro.observe(w); });
+            window.addEventListener("resize", () => wraps.forEach(fit));
+            if (!("IntersectionObserver" in window)) return;
+            const io = new IntersectionObserver((entries) => {
+                entries.forEach((entry) => {
+                    const f = entry.target.querySelector("iframe");
+                    if (!f) return;
+                    if (entry.isIntersecting) {
+                        if (!f.src) {
+                            f.addEventListener("load", () => f.classList.add("ready"), { once: true });
+                            f.src = f.dataset.src;
+                        }
+                    } else if (f.src) {
+                        f.classList.remove("ready");
+                        f.removeAttribute("src");
+                    }
+                });
+            }, { rootMargin: "150px 0px" });
+            wraps.forEach((w) => io.observe(w));
+        })();
 
         const socialContainer = document.getElementById("socialContainer");
         const socialIconsMap = {
