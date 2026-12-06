@@ -41,7 +41,7 @@
             padding: 0;
             box-sizing: border-box;
             font-family: 'Cairo', sans-serif;
-            transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease, transform 0.4s ease, opacity 0.4s ease;
+            transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease;
         }
 
         html {
@@ -1018,7 +1018,8 @@
         camera.position.set(0, 0, 12);
 
         const renderer = new THREE.WebGLRenderer({ canvas: heroCanvas, alpha: true, antialias: true });
-        renderer.setPixelRatio(window.devicePixelRatio);
+        let pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+        renderer.setPixelRatio(pixelRatio);
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.outputEncoding = THREE.sRGBEncoding;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1104,7 +1105,20 @@
 
         const clock = new THREE.Clock();
 
+        let sceneRunning = true, slowSum = 0, slowCount = 0, lastTick = performance.now();
         function animateScene() {
+            if (!sceneRunning) return;
+            const nowTick = performance.now();
+            slowSum += nowTick - lastTick; lastTick = nowTick; slowCount++;
+            if (slowCount >= 45) {
+                // if frames stay slow, lower the render resolution step by step
+                if (slowSum / slowCount > 26 && pixelRatio > 1) {
+                    pixelRatio = Math.max(1, pixelRatio - 0.25);
+                    renderer.setPixelRatio(pixelRatio);
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                }
+                slowSum = 0; slowCount = 0;
+            }
             const elapsed = clock.getElapsedTime();
             floatingGroup.children.forEach((mesh, index) => {
                 mesh.rotation.x += 0.002 + mesh.userData.speed * 0.2;
@@ -1131,6 +1145,10 @@
         }
 
         window.addEventListener('resize', resizeScene);
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) { sceneRunning = false; }
+            else if (!sceneRunning) { sceneRunning = true; lastTick = performance.now(); requestAnimationFrame(animateScene); }
+        });
 
         gsap.registerPlugin(ScrollTrigger);
         document.querySelectorAll('section').forEach(section => {
@@ -1142,6 +1160,10 @@
                     rotateX: 0,
                     duration: 1.2,
                     ease: 'power3.out',
+                    onStart: () => { section.style.transition = 'none'; },
+                    onComplete: () => { section.style.transition = ''; },
+                    onReverseStart: () => { section.style.transition = 'none'; },
+                    onReverseComplete: () => { section.style.transition = ''; },
                     scrollTrigger: {
                         trigger: section,
                         start: 'top 85%',
@@ -1157,6 +1179,10 @@
                 y: 50,
                 duration: 1.1,
                 ease: 'power3.out',
+                onStart: () => { element.style.transition = 'none'; },
+                onComplete: () => { element.style.transition = ''; },
+                onReverseStart: () => { element.style.transition = 'none'; },
+                onReverseComplete: () => { element.style.transition = ''; },
                 scrollTrigger: {
                     trigger: element,
                     start: 'top 92%',
